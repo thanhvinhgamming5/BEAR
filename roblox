@@ -1,8 +1,7 @@
 if _G.ESP_CLEANUP then pcall(_G.ESP_CLEANUP) end
 local function main()
 
-local antiAfkEnabled = false
-local antiAfkThread = nil
+
 local respawnEnabled = false
 local respawnThread = nil
 local puzzleEnabled = false
@@ -41,7 +40,14 @@ local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local lp = Players.LocalPlayer
 local LocalPlayer = lp
-
+task.spawn(function()
+    local VirtualUser = game:GetService("VirtualUser")
+    while true do
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+        task.wait(60)
+    end
+end)
 
 -- ============================================================
 -- SAFE MODE STATE
@@ -58,7 +64,6 @@ local CONFIG_FILE = "esp_config.json"
 local function saveConfig()
     local data = {
         safeModeRadius = safeModeRadius or 50,
-        antiAfkEnabled = (antiAfkEnabled == true),
         respawnEnabled = (respawnEnabled == true),
         safeModeEnabled = (safeModeEnabled == true),
         wireEnabled = (wireEnabled == true),
@@ -1510,7 +1515,6 @@ local safeModeBtn = Instance.new("TextButton")
 local radiusBox = Instance.new("TextBox")
 local smStatusLbl = Instance.new("TextLabel")
 local respawnBtn = Instance.new("TextButton")
-local antiAfkBtn = Instance.new("TextButton")
 local safeModeThread = nil
 local syncSafeModeBtn, startSafeMode
 
@@ -1572,17 +1576,6 @@ respawnBtn.Font = Enum.Font.GothamBold
 respawnBtn.TextSize = 11
 respawnBtn.Parent = settingScroll
 Instance.new("UICorner", respawnBtn).CornerRadius = UDim.new(0,5)
-local antiAfkTitle = Instance.new("TextLabel")
-antiAfkTitle.Size = UDim2.new(1,0,0,20); antiAfkTitle.BackgroundTransparency = 1
-antiAfkTitle.Text = "🕹️ Anti AFK"
-antiAfkTitle.TextColor3 = Color3.fromRGB(100,200,255)
-antiAfkTitle.Font = Enum.Font.GothamBold; antiAfkTitle.TextSize = 12
-antiAfkTitle.TextXAlignment = Enum.TextXAlignment.Left; antiAfkTitle.Parent = settingScroll
-
-antiAfkBtn.Size = UDim2.new(1,0,0,28); antiAfkBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
-antiAfkBtn.TextColor3 = Color3.new(1,1,1); antiAfkBtn.Text = "🕹️ Anti AFK: OFF"
-antiAfkBtn.Font = Enum.Font.GothamBold; antiAfkBtn.TextSize = 11; antiAfkBtn.Parent = settingScroll
-Instance.new("UICorner", antiAfkBtn).CornerRadius = UDim.new(0,5)
 local ctrlClickBtn = Instance.new("TextButton")
 ctrlClickBtn.Size = UDim2.new(1,0,0,28)
 ctrlClickBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
@@ -1978,20 +1971,6 @@ saveConfigBtn.MouseButton1Click:Connect(function()
     saveConfigBtn.Text = "💾 Save Config"
 end)
 
-if savedConfig.antiAfkEnabled then
-    antiAfkEnabled = true
-    antiAfkBtn.Text = "🕹️ Anti AFK: ON"
-    antiAfkBtn.BackgroundColor3 = Color3.fromRGB(0,150,200)
-    antiAfkThread = task.spawn(function()
-        local VirtualUser = game:GetService("VirtualUser")
-        while antiAfkEnabled do
-            VirtualUser:CaptureController()
-            VirtualUser:ClickButton2(Vector2.new())
-            task.wait(60)
-        end
-        antiAfkThread = nil
-    end)
-end
 if savedConfig.respawnEnabled then
     respawnEnabled = true
     respawnBtn.Text = "💀 Auto Respawn: ON"
