@@ -117,11 +117,10 @@ local function isThreatNearby(radius)
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hrp then return false end
     for _, p in ipairs(Players:GetPlayers()) do
-        if p ~= lp then
+        if p ~= lp and p.Team and p.Team.Name == "Bear" then
             local tc = p.Character
             local thrp = tc and tc:FindFirstChild("HumanoidRootPart")
-            local thum = tc and tc:FindFirstChildOfClass("Humanoid")
-            if thrp and thum and thum.MaxHealth >= 1500 and thum.Health > 0 then
+            if thrp then
                 local dist = (hrp.Position - thrp.Position).Magnitude
                 if dist <= radius then return true end
             end
@@ -401,7 +400,7 @@ local function startWireClick()
             for _, obj in ipairs(workspace:GetDescendants()) do
                 if not wireEnabled then break end
                 if safeModeEnabled and safeModeActive then break end
-                if puzzleEnabled then break end
+                if puzzleEnabled and not isPuzzleDone(getClueOrder() or {}) then break end
                 if isWire(obj) and obj.Color == Color3.fromRGB(255,0,0) then
                     if hrp then
                         hrp.CFrame = CFrame.new(obj.Position + Vector3.new(0,4,0))
@@ -421,7 +420,7 @@ local function startPinkTP()
     if pinkTPThread then return end
     pinkTPThread = task.spawn(function()
         while true do
-            if pinkEnabled and not (safeModeEnabled and safeModeActive) and not puzzleEnabled and (lp.Team and lp.Team.Name == "Survivors") then
+            if pinkEnabled and not (safeModeEnabled and safeModeActive) and (not puzzleEnabled or isPuzzleDone(getClueOrder() or {})) and (lp.Team and lp.Team.Name == "Survivors") then
                 local char = lp.Character
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
                 if hrp then
@@ -462,9 +461,8 @@ local function startAutoKill()
 
                             local tc = p.Character
                             local thrp = tc and tc:FindFirstChild("HumanoidRootPart")
-                            local thum = tc and tc:FindFirstChildOfClass("Humanoid")
 
-                            if thrp and thum and thum.Health > 0 then
+                           if thrp then
                                 local pos = thrp.Position
 
                                 hrp.CFrame = CFrame.new(pos + Vector3.new(0, 3, 0))
@@ -1364,6 +1362,7 @@ local function startPuzzle()
     if puzzleThread then return end
     puzzleThread = task.spawn(function()
         while puzzleEnabled do
+            if safeModeEnabled and safeModeActive then task.wait(0.5); continue end
             if not (lp.Team and lp.Team.Name == "Survivors") then
                 puzzleStatLabel.Text = "⏳ Waiting for Survivors team..."
                 task.wait(1); continue
@@ -1682,8 +1681,6 @@ startSafeMode = function()
             local hrp = char and char:FindFirstChild("HumanoidRootPart")
             if not hrp then continue end
             if not safeModeActive then
-                local puzzleIdle = not puzzleEnabled or isPuzzleDone(getClueOrder() or {})
-                if not puzzleIdle then continue end -- puzzle has highest priority
                 if isThreatNearby(safeModeRadius) and (lp.Team and lp.Team.Name == "Survivors") then
                     safeModeSavedPos = hrp.CFrame
                     hrp.CFrame = CFrame.new(95, 5, -20)
@@ -1696,11 +1693,10 @@ startSafeMode = function()
                 if safeModeSavedPos then
                     local savedPos = safeModeSavedPos.Position
                     for _, p in ipairs(Players:GetPlayers()) do
-                        if p ~= lp then
+                        if p ~= lp and p.Team and p.Team.Name == "Bear" then
                             local tc = p.Character
                             local thrp = tc and tc:FindFirstChild("HumanoidRootPart")
-                            local thum = tc and tc:FindFirstChildOfClass("Humanoid")
-                            if thrp and thum and thum.MaxHealth >= 1500 and thum.Health > 0 then
+                            if thrp then
                                 local dist = (savedPos - thrp.Position).Magnitude
                                 if dist <= safeModeRadius then threatGone = false; break end
                             end
@@ -1765,8 +1761,23 @@ respawnBtn.MouseButton1Click:Connect(function()
                     local safeCount = 0
                     while respawnEnabled and safeCount < 5 do
                         task.wait(1)
+                        local cakeExists = (function()
+                            for _, obj in ipairs(workspace:GetDescendants()) do
+                                if obj:IsA("MeshPart") and (obj.Name == "Pink" or obj.Name == "Red")
+                                    and obj.Parent and obj.Parent.Name:match("^Cake") then return true end
+                            end
+                            return false
+                        end)()
+                        local wireExists = (function()
+                            for _, obj in ipairs(workspace:GetDescendants()) do
+                                if isWire(obj) and obj.Color == Color3.fromRGB(255,0,0) then return true end
+                            end
+                            return false
+                        end)()
                         if isThreatNearby(safeModeRadius) then safeCount = 0
                         elseif not (not puzzleEnabled or isPuzzleDone(getClueOrder() or {})) then safeCount = 0
+                        elseif pinkEnabled and cakeExists then safeCount = 0
+                        elseif wireEnabled and wireExists then safeCount = 0
                         else safeCount = safeCount + 1 end
                     end
                     if respawnEnabled and not isThreatNearby(safeModeRadius)
