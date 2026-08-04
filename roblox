@@ -400,7 +400,7 @@ local function startWireClick()
             for _, obj in ipairs(workspace:GetDescendants()) do
                 if not wireEnabled then break end
                 if safeModeEnabled and safeModeActive then break end
-                if puzzleEnabled and not isPuzzleDone(getClueOrder() or {}) then break end
+                if puzzleEnabled and (not getClueOrder() or not isPuzzleDone(getClueOrder() or {})) then break end
                 if isWire(obj) and obj.Color == Color3.fromRGB(255,0,0) then
                     if hrp then
                         hrp.CFrame = CFrame.new(obj.Position + Vector3.new(0,4,0))
